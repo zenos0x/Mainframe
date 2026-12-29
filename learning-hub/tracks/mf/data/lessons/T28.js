@@ -1,0 +1,33 @@
+// T28: Classic batch patterns
+D.lessons.T28 = {
+  "title": "Classic batch patterns",
+  "summary": "Three patterns appear again and again in batch work and interviews: the control-break report, the sequential match-merge and the validation program.",
+  "lead": "Three patterns appear again and again in batch work and interviews: the control-break report, the sequential match-merge and the validation program.",
+  "html": [
+    "<h3>Control break</h3>\n",
+    "<p>Sorted input, subtotal every time a key changes, then a grand total.</p>\n",
+    "<figure class=\"code\"><figcaption><span>COBOL</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>           <span class=\"k\">PERFORM</span> 1000-READ\n           <span class=\"k\">IF</span> <span class=\"k\">NOT</span> WS-EOF\n              <span class=\"k\">MOVE</span> IN-REGION <span class=\"k\">TO</span> WS-PREV-REGION\n           <span class=\"k\">END-IF</span>\n           <span class=\"k\">PERFORM</span> <span class=\"k\">UNTIL</span> WS-EOF\n              <span class=\"k\">IF</span> IN-REGION <span class=\"k\">NOT</span> = WS-PREV-REGION\n                 <span class=\"k\">PERFORM</span> 3000-REGION-BREAK\n                 <span class=\"k\">MOVE</span> IN-REGION <span class=\"k\">TO</span> WS-PREV-REGION\n              <span class=\"k\">END-IF</span>\n              <span class=\"k\">ADD</span> IN-AMOUNT <span class=\"k\">TO</span> WS-REGION-TOTAL\n              <span class=\"k\">PERFORM</span> 1000-READ\n           <span class=\"k\">END-PERFORM</span>\n           <span class=\"k\">IF</span> WS-REC-COUNT &gt; <span class=\"n\">0</span>\n              <span class=\"k\">PERFORM</span> 3000-REGION-BREAK\n           <span class=\"k\">END-IF</span>\n           <span class=\"k\">PERFORM</span> 4000-GRAND-TOTAL</code></pre></figure>\n",
+    "<p><code>3000-REGION-BREAK</code> prints the subtotal, adds it to the grand total and resets the region total. Do not forget the <strong>final</strong> break after the loop.</p>\n",
+    "<h3>Sequential match-merge</h3>\n",
+    "<p>Both files are sorted by the same key. Use <code>HIGH-VALUES</code> when a file ends so the other file drains naturally.</p>\n",
+    "<figure class=\"code\"><figcaption><span>COBOL</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>           <span class=\"k\">PERFORM</span> 1100-READ-MASTER\n           <span class=\"k\">PERFORM</span> 1200-READ-TRAN\n           <span class=\"k\">PERFORM</span> <span class=\"k\">UNTIL</span> M-KEY = <span class=\"k\">HIGH-VALUES</span> <span class=\"k\">AND</span> T-KEY = <span class=\"k\">HIGH-VALUES</span>\n              <span class=\"k\">EVALUATE</span> <span class=\"k\">TRUE</span>\n                 <span class=\"k\">WHEN</span> M-KEY &lt; T-KEY\n                      <span class=\"k\">PERFORM</span> 2100-WRITE-MASTER\n                      <span class=\"k\">PERFORM</span> 1100-READ-MASTER\n                 <span class=\"k\">WHEN</span> M-KEY = T-KEY\n                      <span class=\"k\">PERFORM</span> 2200-APPLY-TRAN\n                      <span class=\"k\">PERFORM</span> 1200-READ-TRAN\n                 <span class=\"k\">WHEN</span> M-KEY &gt; T-KEY\n                      <span class=\"k\">PERFORM</span> 2300-ADD-OR-ERROR\n                      <span class=\"k\">PERFORM</span> 1200-READ-TRAN\n              <span class=\"k\">END-EVALUATE</span>\n           <span class=\"k\">END-PERFORM</span></code></pre></figure>\n",
+    "<p>At end of file, read paragraphs <code>MOVE HIGH-VALUES</code> to the key. Apply updates to the master record in storage, and write it later when the master key becomes lower than the transaction key; for a delete, set a flag so the record is not written. Several transactions for one key are naturally applied one after another.</p>\n",
+    "<h3>Validation program</h3>\n",
+    "<p>Read each record, test fields (numeric, valid date, code in table, required fields), write good records to one file and rejected records, with a <strong>reason code</strong>, to another. Count records read, accepted and rejected; set <code>RETURN-CODE</code> to 4 when any rejects occur so the next JCL step can react.</p>\n",
+    "<h3>Worked example: a control-break report</h3>\n",
+    "<p>Sorted input (region, amount):</p>\n",
+    "<figure class=\"code\"><figcaption><span>Text</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>EAST    120.50\nEAST     80.00\nEAST     45.25\nNORTH   300.00\nNORTH    99.99\nWEST     10.00</code></pre></figure>\n",
+    "<p>The report the program prints:</p>\n",
+    "<figure class=\"code\"><figcaption><span>Text</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>REGION   AMOUNT\nEAST     120.50\nEAST      80.00\nEAST      45.25\n   *** EAST TOTAL       245.75\nNORTH    300.00\nNORTH     99.99\n   *** NORTH TOTAL      399.99\nWEST      10.00\n   *** WEST TOTAL        10.00\n   *** GRAND TOTAL      655.74</code></pre></figure>\n",
+    "<p>Trace of the logic: a break happens when <code>IN-REGION</code> differs from <code>WS-PREV-REGION</code> (at the first NORTH and the first WEST), and one more break is forced after the last record to print the WEST subtotal. The grand total is the sum of the three subtotals (245.75 + 399.99 + 10.00).</p>\n",
+    "<p class=\"co co-watch\"><b>Watch out.</b> Mismatched sort order between files (or EBCDIC versus ASCII order) breaks match-merge logic silently. Always sort both inputs the same way in the same job.</p>\n",
+    "<p class=\"co co-interview\"><b>In interviews.</b> \"Explain control-break logic\" and \"How do you match a master and a transaction file?\" Draw the three key comparisons.</p>\n",
+    "<p class=\"co co-practice\"><b>Try it.</b> Implement all three patterns on small test files, and test edge cases: empty file, single record, one key with many records, transactions after the last master key.</p>"
+  ].join(""),
+  "mins": 3
+};
+D.quiz.T28 = [
+  ["Why must a control-break program do a final break after the loop?", "The last group never sees a key change, so its subtotal would otherwise be lost."],
+  ["How does HIGH-VALUES help match-merge?", "Setting a finished file's key to HIGH-VALUES makes the other file drain naturally."],
+  ["What should a validation program do with bad records?", "Write them with a reason code to a reject file, count them, and set a warning return code."]
+];

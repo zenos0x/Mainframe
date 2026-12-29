@@ -1,0 +1,37 @@
+// D08: Network troubleshooting, SSH, firewalls and TLS
+D.lessons.D08 = {
+  "title": "Network troubleshooting, SSH, firewalls and TLS",
+  "summary": "Tools to diagnose connectivity, secure remote access with SSH keys, firewall rules and certificates.",
+  "lead": "When something cannot connect, work up the layers methodically. These tools let you prove where the break is.",
+  "html": [
+    "<h3>A troubleshooting ladder</h3>\n",
+    "<p>Test from the bottom up: Is the host reachable? Does DNS resolve? Is the port open? Does the application answer?</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>ip addr                      <span class=\"c\"># my addresses</span>\nip route                     <span class=\"c\"># routes and default gateway</span>\nping -c <span class=\"n\">4</span> <span class=\"n\">10.0</span>.<span class=\"n\">1.10</span>          <span class=\"c\"># reachability (ICMP; may be blocked by firewalls)</span>\ntraceroute <span class=\"n\">10.0</span>.<span class=\"n\">1.10</span>         <span class=\"c\"># each hop on the path</span>\ndig api.example.com +short   <span class=\"c\"># does the name resolve</span>\nnc -vz api.example.com <span class=\"n\">443</span>   <span class=\"c\"># is the TCP port open (netcat)</span>\n<span class=\"k\">curl</span> -v https://api.example.com/health     <span class=\"c\"># full HTTP conversation</span>\nss -ltnp                     <span class=\"c\"># which programs listen on which ports</span>\n<span class=\"k\">sudo</span> tcpdump -i eth0 port <span class=\"n\">8080</span> -c <span class=\"n\">20</span>      <span class=\"c\"># watch real packets</span></code></pre></figure>\n",
+    "<p><code>ss -ltnp</code> means listening, TCP, numeric, with process. It replaced the older <code>netstat</code>.</p>\n",
+    "<h3>Worked example: \"the app cannot reach the database\"</h3>\n",
+    "<ol><li><code>ping db01</code> fails but ICMP may be blocked, so go on.</li><li><code>dig db01</code> returns <code>10.0.2.15</code>; DNS is fine.</li><li><code>nc -vz 10.0.2.15 5432</code> times out. Timeout usually means a firewall or security group dropped the packet; \"connection refused\" means the host answered but nothing listens.</li><li>On the database host, <code>ss -ltn | grep 5432</code> shows it only listens on <code>127.0.0.1</code>. The fix is <code>listen_addresses</code> in the database config plus a firewall rule.</li></ol>\n",
+    "<h3>SSH and keys</h3>\n",
+    "<p><strong>SSH</strong> gives an encrypted remote shell on port 22. Use key pairs instead of passwords.</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>ssh-keygen -t ed25519 -C <span class=\"s\">\"me@laptop\"</span>          <span class=\"c\"># creates ~/.ssh/id_ed25519 and .pub</span>\nssh-copy-id deploy@<span class=\"n\">10.0</span>.<span class=\"n\">1.20</span>                  <span class=\"c\"># install the public key on the server</span>\n<span class=\"k\">ssh</span> deploy@<span class=\"n\">10.0</span>.<span class=\"n\">1.20</span>\n<span class=\"k\">scp</span> app.<span class=\"k\">tar</span>.gz deploy@<span class=\"n\">10.0</span>.<span class=\"n\">1.20</span>:/tmp/         <span class=\"c\"># copy files</span>\n<span class=\"k\">rsync</span> -avz ./site/ deploy@<span class=\"n\">10.0</span>.<span class=\"n\">1.20</span>:/var/www/ <span class=\"c\"># efficient sync</span>\n<span class=\"k\">ssh</span> -L <span class=\"n\">5433</span>:db01:<span class=\"n\">5432</span> bastion                 <span class=\"c\"># tunnel: local 5433 reaches db01:5432 via bastion</span></code></pre></figure>\n",
+    "<p>Convenience in <code>~/.ssh/config</code>:</p>\n",
+    "<figure class=\"code\"><figcaption><span>INI</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>Host prod-web\n    HostName <span class=\"n\">10.0</span>.<span class=\"n\">1.20</span>\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519\n    ProxyJump bastion</code></pre></figure>\n",
+    "<p>The private key must never be shared or committed; set it to mode 600. Harden the server (<code>/etc/ssh/sshd_config</code>): <code>PasswordAuthentication no</code>, <code>PermitRootLogin no</code>. A <strong>bastion host</strong> (jump box) is the single hardened entry point to a private network.</p>\n",
+    "<h3>Firewalls</h3>\n",
+    "<p>A firewall allows or blocks traffic by rule.</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code><span class=\"k\">sudo</span> ufw default deny incoming\n<span class=\"k\">sudo</span> ufw allow <span class=\"n\">22</span>/tcp\n<span class=\"k\">sudo</span> ufw allow <span class=\"n\">443</span>/tcp\n<span class=\"k\">sudo</span> ufw enable\n<span class=\"k\">sudo</span> ufw status numbered</code></pre></figure>\n",
+    "<p>On RHEL-family systems use <code>firewalld</code> (<code>firewall-cmd --add-service=https --permanent</code>). Underneath both sits <strong>iptables</strong> or <strong>nftables</strong>. In the cloud, the same idea is called a <strong>security group</strong> or <strong>network security group</strong>.</p>\n",
+    "<h3>TLS and certificates</h3>\n",
+    "<p>TLS uses a certificate signed by a trusted <strong>certificate authority (CA)</strong>. It contains the domain name, the public key and an expiry date. Expired certificates are a classic cause of outages.</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>openssl s_client -connect example.com:<span class=\"n\">443</span> -servername example.com &lt;/dev/null <span class=\"n\">2</span>&gt;/dev/null | openssl x509 -noout -dates -subject\n<span class=\"k\">curl</span> -vI https://example.com <span class=\"n\">2</span>&gt;&amp;<span class=\"n\">1</span> | <span class=\"k\">grep</span> -i expire</code></pre></figure>\n",
+    "<p><strong>Let's Encrypt</strong> issues free certificates automatically; <code>certbot</code> or the ACME clients in Caddy, Traefik and cert-manager renew them.</p>\n",
+    "<p class=\"co co-watch\"><b>Watch out.</b> Disabling a firewall \"just to test\" and forgetting to re-enable it is a common cause of security findings. Open the one port you need.</p>\n",
+    "<p class=\"co co-interview\"><b>In interviews.</b> \"Timeout versus connection refused?\" Refused means a host replied that nothing listens on that port. Timeout means packets are silently dropped (firewall, routing, host down).</p>\n",
+    "<p class=\"co co-practice\"><b>Try it.</b> Set up key-based SSH between two VMs, disable password login and confirm you can no longer log in with a password.</p>"
+  ].join(""),
+  "mins": 3
+};
+D.quiz.D08 = [
+  ["What does <code>ss -ltnp</code> show?", "Listening TCP sockets with numeric ports and the owning process."],
+  ["Why use SSH keys instead of passwords?", "Keys are far harder to guess or phish and enable passwordless automation."],
+  ["What is a bastion host?", "A hardened server used as the single entry point into a private network."]
+];

@@ -1,0 +1,3 @@
+COUNTS.mf = {"lessons": 65, "weeks": 24, "exercises": 34, "questions": 50, "exLabel": "exercises", "blurb": "Beginner to job-ready mainframe developer: z/OS, JCL, COBOL, DB2, VSAM and CICS, plus portfolio and job search."};
+COUNTS.sql = {"lessons": 35, "weeks": 12, "exercises": 45, "questions": 47, "exLabel": "problems", "blurb": "From your first SELECT to joins, window functions, schema design and tuning, on one practice database with verified results."};
+COUNTS.devops = {"lessons": 59, "weeks": 24, "exercises": 57, "questions": 72, "exLabel": "exercises", "blurb": "From mainframe operations to DevOps and SRE: Linux, Git, CI/CD, Docker, Kubernetes, Terraform, three clouds, observability, security and mainframe DevOps with Zowe, DBB and Ansible."};

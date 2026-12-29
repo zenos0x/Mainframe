@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning hub: Mainframe, SQL and DevOps</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg'http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314213D'/%3E%3Cpath d='M32 14 6 26l26 12 26-12z' fill='%232F6FDE'/%3E%3Cpath d='M16 33v10c0 4 7 8 16 8s16-4 16-8V33l-16 7z' fill='%2312A4A4'/%3E%3Cpath d='M54 28v14' stroke='%23F8D966' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='54' cy='44' r='3' fill='%23F8D966'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-1.png">
+<link rel="apple-touch-icon" href="assets/logo-2.png">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/hub.css">
+</head>
+<body>
+<header class="bar">
+  <button class="brand" type="button" data-go="home" aria-label="Home"><img alt="" src="assets/logo-1.png"><span>Learning hub</span></button>
+  <nav class="tabs" id="tabs" aria-label="Tracks">
+    <button class="tab" type="button" data-go="home" style="--c:#F8D966">Home</button>
+    <button class="tab" type="button" data-go="mf" style="--c:var(--mf)"><i></i>Mainframe career</button>
+    <button class="tab" type="button" data-go="sql" style="--c:var(--sql)"><i></i>SQL mastery</button>
+    <button class="tab" type="button" data-go="devops" style="--c:var(--devops)"><i></i>DevOps</button>
+  </nav>
+  <div class="tools">
+    <button class="tbtn" id="expAll" type="button">Export all</button>
+    <button class="tbtn" id="impAll" type="button">Import all</button>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main id="home" class="pane">
+  <div class="wrap">
+    <h1>Your learning hub</h1>
+    <p class="lede">Three complete study tracks in one place: a 24-week mainframe career roadmap, a 12-week SQL mastery plan and a 24-week DevOps engineering plan. Each has full lessons with worked examples, practice problems, interview preparation and a progress tracker.</p>
+
+    <div class="cards" id="cards"></div>
+    <p class="note" id="progNote"></p>
+
+    <section class="block">
+      <h2>Find any lesson</h2>
+      <p class="note" style="margin-top:4px">Search all <span id="nLessons"></span> lessons by title, topic or keyword, for example <i>cursor</i>, <i>LEFT JOIN</i>, <i>COMP-3</i>, <i>Terraform</i> or <i>Zowe</i>.</p>
+      <div class="search"><input id="q" type="search" placeholder="Search lessons in all tracks" aria-label="Search lessons"></div>
+      <div class="results" id="results" hidden></div>
+    </section>
+
+    <section class="block">
+      <h2>Where the tracks meet</h2>
+      <p class="note" style="margin-top:4px">Db2 is the SQL database of the mainframe world, and DevOps practices now reach the mainframe too, so these lessons reinforce each other. Open them side by side and compare.</p>
+      <table>
+        <thead><tr><th>Idea</th><th>SQL mastery lesson</th><th>Mainframe lesson</th><th>DevOps lesson</th></tr></thead>
+        <tbody id="links"></tbody>
+      </table>
+    </section>
+
+    <section class="block">
+      <h2>How to use the tracks</h2>
+      <div class="plan">
+        <ol>
+          <li><b>Moving from mainframe operations into DevOps?</b> Follow the DevOps track week by week. Skim the mainframe lessons you already know, and take SQL weeks 1 to 6 as a refresher alongside DevOps weeks 1 to 8.</li>
+          <li><b>Aiming for a mainframe developer job?</b> Start the mainframe and SQL tracks, and finish SQL weeks 1 to 6 (querying, joins, windows) before the Db2 phase of the mainframe plan, which begins around week 15 of its 24 weeks.</li>
+          <li><b>Aiming for data or analytics work?</b> Make SQL your main track and use the other tracks only where they interest you.</li>
+          <li><b>Pace:</b> about 12 hours a week on SQL finishes in 12 weeks; about 15 hours a week on the mainframe plan (362 hours in total) finishes in 24 weeks; 15 to 20 hours a week on the DevOps plan (429 hours in total) finishes in 24 weeks. Running tracks in parallel takes proportionally longer.</li>
+          <li><b>Every lesson ends the same way:</b> a quick check, then set the lesson to Completed and log your hours so the dashboard stays honest.</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer class="home">Progress for each track is saved in this browser. Use <b>Export all</b> to keep one backup file for all tracks, and <b>Import all</b> to restore it on another device. Lessons explain standard concepts and typical syntax; confirm site-specific details in official documentation.</footer>
+  </div>
+</main>
+
+<div id="frames" class="pane" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data/hub/00-init.js"></script>
+<script src="data/hub/counts.js"></script>
+<script src="data/hub/links.js"></script>
+<script src="data/hub/index-mf.js"></script>
+<script src="data/hub/index-sql.js"></script>
+<script src="data/hub/index-devops.js"></script>
+<script src="js/hub-core.js"></script>
+<script src="js/hub-cards.js"></script>
+<script src="js/hub-search.js"></script>
+<script src="js/hub-links.js"></script>
+<script src="js/hub-frames.js"></script>
+<script src="js/hub-io.js"></script>
+<script src="js/hub-init.js"></script>
+</body>
+</html>

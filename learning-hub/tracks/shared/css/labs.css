@@ -1,0 +1,6 @@
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:8px 0 14px}
+.lab{display:block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px 12px;color:var(--ink);text-decoration:none}
+.lab:hover{border-color:var(--blue);background:#fff}
+.lab b{display:block;color:var(--blue);font-weight:600}
+.lab span{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.labs-panel{margin-bottom:18px}

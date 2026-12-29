@@ -1,0 +1,20 @@
+:root{
+  --paper:#EDF0F4; --sheet:#FFFFFF; --ink:#14213D; --ink2:#4A5775; --line:#D5DBE5; --soft:#F5F7FA;
+  --blue:#2F6FDE; --teal:#12A4A4; --green:#2E9E5B; --amber:#E2A400; --red:#D64545;
+  --console:#0E1A33; --c-blue:#7DB1FF; --c-turq:#5CE0D0; --c-yellow:#F8D966; --c-green:#7AE08F; --c-dim:#8795B5; --c-white:#E8EEF9;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --cond:'IBM Plex Sans Condensed','Arial Narrow','Roboto Condensed',var(--sans);
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--cond);font-weight:600;margin:0;letter-spacing:-.005em;color:var(--ink)}
+h1{font-size:clamp(34px,5.4vw,52px);line-height:1.05}
+h2{font-size:22px;line-height:1.2}
+h3{font-size:18px}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}

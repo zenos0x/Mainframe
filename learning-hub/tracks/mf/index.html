@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mainframe career hub: roadmap tracker and study guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/css/base.css">
+<link rel="stylesheet" href="../shared/css/header.css">
+<link rel="stylesheet" href="../shared/css/console.css">
+<link rel="stylesheet" href="../shared/css/stats-panels.css">
+<link rel="stylesheet" href="../shared/css/charts.css">
+<link rel="stylesheet" href="../shared/css/controls.css">
+<link rel="stylesheet" href="../shared/css/views.css">
+<link rel="stylesheet" href="../shared/css/lesson.css">
+<link rel="stylesheet" href="../shared/css/labs.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap brand">
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="3" y="3" width="28" height="9" rx="2" fill="#14213D"/><rect x="3" y="12.5" width="28" height="9" rx="2" fill="#2F6FDE"/><rect x="3" y="22" width="28" height="9" rx="2" fill="#12A4A4"/>
+        <circle cx="8" cy="7.5" r="1.6" fill="#7AE08F"/><circle cx="8" cy="17" r="1.6" fill="#F8D966"/><circle cx="8" cy="26.5" r="1.6" fill="#fff"/>
+        <rect x="13" y="6.7" width="14" height="1.6" rx=".8" fill="#fff" opacity=".35"/><rect x="13" y="16.2" width="14" height="1.6" rx=".8" fill="#fff" opacity=".4"/><rect x="13" y="25.7" width="14" height="1.6" rx=".8" fill="#fff" opacity=".4"/>
+      </svg>
+      <div><b>Mainframe career hub</b><span>Roadmap tracker and full study guide</span></div>
+    </div>
+    <div class="tools">
+      <button class="tbtn" data-click="export" type="button">Export progress</button>
+      <button class="tbtn" data-click="import" type="button">Import progress</button>
+      <button class="tbtn" data-click="reset" id="resetBtn" type="button">Reset</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap">
+    <div class="tablist" id="tablist"></div>
+    <div class="hprog" title="Overall progress, weighted by estimated hours"><span>Overall</span><b id="hpct">0%</b><div class="hbar"><i id="hfill"></i></div></div>
+  </div>
+</nav>
+<main><div class="wrap"><div class="view" id="view"></div></div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="../shared/js/loader.js"></script>
+<script src="data/manifest.js"></script>
+<script>
+// data files first, then the app code (list below), all in order
+loadScripts(DATA_FILES.concat([
+ "../shared/js/core.js",
+ "../shared/js/view-dashboard.js",
+ "../shared/js/view-phases.js",
+ "../shared/js/view-learn.js",
+ "../shared/js/view-reference.js",
+ "../shared/js/view-weekly.js",
+ "../shared/js/view-practice.js",
+ "../shared/js/view-interview.js",
+ "../shared/js/view-jobs.js",
+ "../shared/js/view-resources.js",
+ "../shared/js/shell.js",
+ "../shared/js/events.js",
+ "../shared/js/init.js",
+ "../shared/js/messaging.js"
+]));
+</script>
+</body>
+</html>

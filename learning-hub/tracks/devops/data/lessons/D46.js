@@ -1,0 +1,37 @@
+// D46: Secrets, identity and software supply chain security
+D.lessons.D46 = {
+  "title": "Secrets, identity and software supply chain security",
+  "summary": "Manage secrets with Vault and cloud services, use short-lived credentials, and secure builds with SBOMs, signing and provenance.",
+  "lead": "Leaked secrets and tampered dependencies are among the most common real-world breaches. These practices close those gaps.",
+  "html": [
+    "<h3>The secrets rules</h3>\n",
+    "<ol><li>Never store secrets in Git, images, wikis or chat.</li><li>Prefer <strong>short-lived, automatically issued</strong> credentials to long-lived ones.</li><li>Give each service its own identity and the least privilege.</li><li>Rotate regularly and be able to rotate fast after a leak.</li><li>Log and alert on secret access.</li></ol>\n",
+    "<p>If a secret is exposed: revoke it immediately, create a new one, then investigate. Cleaning Git history is secondary because the secret is already compromised.</p>\n",
+    "<h3>Where secrets live</h3>\n",
+    "<div class=\"tw\"><table><thead><tr><th>Tool</th><th>Notes</th></tr></thead><tbody><tr><td>AWS Secrets Manager, SSM Parameter Store</td><td>native, IAM-controlled, rotation support</td></tr><tr><td>Azure Key Vault</td><td>secrets, keys, certificates; managed identities</td></tr><tr><td>Google Secret Manager</td><td>versioned secrets with IAM</td></tr><tr><td>HashiCorp Vault / OpenBao</td><td>open-source, cross-cloud, dynamic secrets</td></tr><tr><td>Kubernetes Secrets + External Secrets Operator</td><td>sync from a vault into the cluster</td></tr><tr><td>SOPS, Sealed Secrets</td><td>encrypted secrets that can be committed safely</td></tr><tr><td>CI/CD platform secrets</td><td>masked variables for pipelines</td></tr></tbody></table></div>\n",
+    "<h3>HashiCorp Vault in a nutshell</h3>\n",
+    "<p>Vault stores secrets behind authentication and policies, and can <strong>generate dynamic secrets</strong> on demand that expire (for example a database login valid for one hour).</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>vault server -dev                       <span class=\"c\"># dev mode only, never for production</span>\n<span class=\"k\">export</span> VAULT_ADDR=http://<span class=\"n\">127.0</span>.<span class=\"n\">0.1</span>:<span class=\"n\">8200</span>\nvault kv put secret/orders db_password=<span class=\"s\">'S3cret!'</span>\nvault kv get secret/orders\nvault policy write orders-read - &lt;&lt;<span class=\"s\">'EOF'</span>\npath <span class=\"s\">\"secret/data/orders\"</span> { capabilities = [<span class=\"s\">\"read\"</span>] }\nEOF\nvault token create -policy=orders-read -ttl=1h</code></pre></figure>\n",
+    "<p>Auth methods let machines log in without passwords: Kubernetes service accounts, AWS IAM, Azure managed identity, GitHub OIDC. Vault can <strong>unseal</strong> only with key shares, so a stolen disk is useless. In production use high availability with integrated storage and auto-unseal from a cloud KMS.</p>\n",
+    "<h3>Workload identity: no secrets at all</h3>\n",
+    "<p>The best secret is none. Use identities issued to the workload: AWS IAM roles (EC2 instance profile, IRSA), Azure managed identities, Google service-account impersonation and Workload Identity. For CI, use <strong>OIDC federation</strong> so a pipeline gets a short-lived token. These remove entire classes of leaks.</p>\n",
+    "<h3>Encryption essentials</h3>\n",
+    "<ul><li><strong>At rest</strong>: disks, buckets and databases encrypted with keys in a <strong>KMS</strong> (AWS KMS, Azure Key Vault, Cloud KMS).</li><li><strong>In transit</strong>: TLS everywhere; mutual TLS between services (service meshes such as Istio and Linkerd automate it).</li><li><strong>Envelope encryption</strong>: data is encrypted with a data key, which is encrypted by a master key.</li></ul>\n",
+    "<h3>Software supply chain security</h3>\n",
+    "<p>Attacks target what you depend on and how you build. Controls:</p>\n",
+    "<div class=\"tw\"><table><thead><tr><th>Control</th><th>Meaning</th><th>Tools</th></tr></thead><tbody><tr><td>Dependency pinning and lock files</td><td>reproducible, reviewable versions</td><td>npm ci, poetry.lock, hash-pinned pip</td></tr><tr><td>Automated updates</td><td>keep patched</td><td>Dependabot, Renovate</td></tr><tr><td><strong>SBOM</strong></td><td>a Software Bill of Materials listing every component</td><td>Syft, CycloneDX, SPDX</td></tr><tr><td>Image signing</td><td>prove who built an image</td><td><strong>cosign</strong> (Sigstore)</td></tr><tr><td>Provenance</td><td>attest how and where it was built</td><td>SLSA framework, GitHub artifact attestations</td></tr><tr><td>Admission verification</td><td>cluster only runs signed, scanned images</td><td>Kyverno, Sigstore policy-controller</td></tr><tr><td>Trusted base images</td><td>minimal, maintained</td><td>distroless, Chainguard, internal golden images</td></tr><tr><td>Hardened CI</td><td>least-privilege tokens, ephemeral runners, pinned actions</td><td>pinned SHAs</td></tr></tbody></table></div>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>syft orders:<span class=\"n\">1.0</span> -o cyclonedx-json &gt; sbom.json\ntrivy sbom sbom.json\ncosign sign --yes ghcr.io/acme/orders@sha256:abc123...      <span class=\"c\"># keyless signing via OIDC</span>\ncosign verify ghcr.io/acme/orders@sha256:abc123... \\\n  --certificate-identity-regexp <span class=\"s\">'https://github.com/acme/.*'</span> \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre></figure>\n",
+    "<p>SLSA levels describe increasing build integrity. When a new vulnerability is announced (like Log4Shell), an SBOM lets you search \"where do we use this library?\" in minutes instead of days.</p>\n",
+    "<h3>Worked example: remove a long-lived key</h3>\n",
+    "<p>Before: a pipeline stores <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>. After: create an IAM role trusting GitHub's OIDC provider for the repository and branch; the workflow requests a token and assumes the role for 15 minutes. Delete the stored keys. If the repository is ever compromised, there is no permanent credential to steal.</p>\n",
+    "<p class=\"co co-watch\"><b>Watch out.</b> Environment variables are visible to every process of a container and often end up in crash dumps and logs. Mount secrets as files or fetch them at start-up when possible.</p>\n",
+    "<p class=\"co co-interview\"><b>In interviews.</b> \"How do you handle secrets in CI/CD?\" Use OIDC or platform secret stores, mask in logs, scope per environment, rotate, scan commits for leaks, and fetch from a vault at run time.</p>\n",
+    "<p class=\"co co-practice\"><b>Try it.</b> Replace a stored cloud key in a GitHub Actions workflow with OIDC federation, and sign and verify an image with cosign.</p>"
+  ].join(""),
+  "mins": 3
+};
+D.quiz.D46 = [
+  ["What is an SBOM?", "A list of all components and versions inside a software artifact."],
+  ["Why prefer dynamic secrets?", "They are issued per use, expire quickly and limit damage if leaked."],
+  ["What is OIDC federation in CI?", "The pipeline proves its identity with a signed token and receives short-lived cloud credentials with no stored keys."]
+];

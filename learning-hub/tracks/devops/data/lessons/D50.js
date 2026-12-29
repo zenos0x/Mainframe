@@ -1,0 +1,36 @@
+// D50: Git for mainframe source: layout, encoding and migration
+D.lessons.D50 = {
+  "title": "Git for mainframe source: layout, encoding and migration",
+  "summary": "Move COBOL, JCL and copybooks from PDS and change tools into Git without breaking encoding, history or dependencies.",
+  "lead": "The first and most valuable step in mainframe DevOps is putting source in Git. Done carelessly it garbles characters; done well it unlocks everything else.",
+  "html": [
+    "<h3>Repository design</h3>\n",
+    "<p>Organise by <strong>application</strong>, mirroring what the build tool needs, with file extensions that identify type (<code>.cbl</code>, <code>.cpy</code>, <code>.jcl</code>, <code>.bms</code>, <code>.rexx</code>).</p>\n",
+    "<figure class=\"code\"><figcaption><span>Output</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>payments-app/\n  application-conf/          # build properties for the application\n  cobol/\n    PAYCALC.cbl\n    PAYRPT.cbl\n  copybook/\n    PAYREC.cpy\n  jcl/\n    NIGHTLY.jcl\n  bms/\n    PAYMAP.bms\n  tests/\n    PAYCALCT.cbl\n  Jenkinsfile\n  README.md</code></pre></figure>\n",
+    "<p>Typical choices: one repository per application, with a clear owner; a separate repository for shared copybooks (or a monorepo for tightly coupled systems); <strong>branch per feature</strong>, merge to <code>main</code>, release branches only where needed. Keep generated artefacts (load modules, listings) out of Git; store them in an artifact repository.</p>\n",
+    "<h3>The encoding problem</h3>\n",
+    "<p>z/OS source is EBCDIC (for example IBM-1047); Git stores bytes and tools usually expect UTF-8. Rules:</p>\n",
+    "<ol><li>Store files in Git as <strong>UTF-8</strong> (or ISO8859-1 for older code). Convert during transfer: Zowe CLI and IBM tools do it for you.</li><li>On z/OS USS, Git can convert using the <code>zos-working-tree-encoding</code> attribute and tagged files (<code>chtag -tc IBM-1047 file</code>).</li><li>Declare it in <code>.gitattributes</code>:</li></ol>\n",
+    "<figure class=\"code\"><figcaption><span>Output</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>*.cbl  zos-working-tree-encoding=ibm-1047 text eol=lf\n*.cpy  zos-working-tree-encoding=ibm-1047 text eol=lf\n*.jcl  zos-working-tree-encoding=ibm-1047 text eol=lf\n*.bms  zos-working-tree-encoding=ibm-1047 text eol=lf</code></pre></figure>\n",
+    "<ol><li>Watch special characters such as <code>¬</code>, <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code>, <code>^</code>, <code>|</code> which map differently in some EBCDIC code pages.</li><li>COBOL fixed format uses columns 7 to 72: keep trailing spaces to column 80 only if your tools need it, and avoid IDEs that auto-wrap or strip them. Test a round trip: upload, download, diff.</li></ol>\n",
+    "<h3>Migrating from PDS or a change tool</h3>\n",
+    "<div class=\"tw\"><table><thead><tr><th>Source</th><th>Approach</th></tr></thead><tbody><tr><td>PDS and PDSE members</td><td>export with Zowe CLI or IBM migration tooling, map dataset qualifiers to folders, commit</td></tr><tr><td>Endevor</td><td>the vendor's Git bridge (Endevor Bridge for Git) or export stages and keep history from a chosen date</td></tr><tr><td>ChangeMan ZMF</td><td>vendor tooling (such as ZMF to Git integrations) or export</td></tr><tr><td>Preserve history?</td><td>usually migrate the <strong>current</strong> production baseline plus a tag, and keep the old tool read-only for old history</td></tr></tbody></table></div>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code><span class=\"c\"># pull a whole library to a Git working tree</span>\nzowe zos-files download all-members <span class=\"s\">\"PROD.PAYMENTS.COBOL\"</span> -d cobol -e .cbl\nzowe zos-files download all-members <span class=\"s\">\"PROD.PAYMENTS.COPYLIB\"</span> -d copybook -e .cpy\n<span class=\"k\">git</span> add . &amp;&amp; <span class=\"k\">git</span> commit -m <span class=\"s\">\"Import production baseline 2026-03\"</span>\n<span class=\"k\">git</span> tag baseline-2026-03</code></pre></figure>\n",
+    "<p>Plan the <strong>cut-over</strong>: freeze changes in the old tool, migrate, run parallel builds to prove identical load modules, then switch. Provide training and a cheat sheet; this is as much people change as technical change.</p>\n",
+    "<h3>Branching and workflow suited to mainframes</h3>\n",
+    "<ul><li><strong>Feature branches</strong> from <code>main</code>, built and tested by the pipeline on every push.</li><li><strong>Pull requests</strong> with required reviews (peer review of COBOL and JCL) and passing builds.</li><li>Tag every release (<code>v2026.03.1</code>) and keep the tag linked to the deployed package.</li><li>Use <strong>commit messages with ticket IDs</strong> (<code>CHG0012345: fix interest rounding</code>) to satisfy audit.</li><li>Short-lived branches avoid the merge pain of large shared programs; cobol is line-oriented so Git merges work well.</li></ul>\n",
+    "<h3>Protecting what matters</h3>\n",
+    "<p>Branch protection on <code>main</code>, CODEOWNERS for sensitive programs, signed commits where policy needs them, secret scanning (no passwords in JCL), and access control aligned with RACF roles. Git hosts keep the evidence auditors ask for.</p>\n",
+    "<h3>Worked example: fix a bug via pull request</h3>\n",
+    "<ol><li><code>git switch -c fix/CHG123-rounding</code>.</li><li>Edit <code>PAYCALC.cbl</code> in VS Code; commit with ticket ID.</li><li>Push; the pipeline builds only changed programs plus dependants, runs unit tests and posts the result on the pull request.</li><li>A colleague reviews the diff (changed lines only, far easier than comparing members) and approves.</li><li>Merge triggers packaging and deployment to test.</li></ol>\n",
+    "<p class=\"co co-watch\"><b>Watch out.</b> Converting twice, or opening a file in an editor with the wrong code page, silently corrupts characters. Always run a byte-for-byte round-trip check on a sample before migrating everything.</p>\n",
+    "<p class=\"co co-interview\"><b>In interviews.</b> \"How would you migrate a mainframe application to Git?\" Choose repo structure, settle encoding rules, migrate the production baseline with Zowe or vendor tools, prove builds match, train the team, then retire the old tool for new changes.</p>\n",
+    "<p class=\"co co-practice\"><b>Try it.</b> Download a small COBOL library with Zowe CLI into a repo, add <code>.gitattributes</code>, commit and upload it back, then compare the member with the original.</p>"
+  ].join(""),
+  "mins": 3
+};
+D.quiz.D50 = [
+  ["Why is encoding critical for mainframe Git?", "z/OS uses EBCDIC while Git and editors use UTF-8, so wrong conversion corrupts source characters."],
+  ["What should not be stored in Git?", "Build outputs such as load modules and listings, and any secrets."],
+  ["Why use ticket IDs in commit messages?", "They link code changes to change records for audit and traceability."]
+];

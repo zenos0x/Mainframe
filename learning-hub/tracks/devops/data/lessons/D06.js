@@ -1,0 +1,40 @@
+// D06: Services, packages, storage and logs
+D.lessons.D06 = {
+  "title": "Services, packages, storage and logs",
+  "summary": "systemd services, installing software, disks and filesystems, log reading and cron scheduling.",
+  "lead": "Running a server means managing services, software, disks and logs. These are the commands behind most operational tasks.",
+  "html": [
+    "<h3>systemd and services</h3>\n",
+    "<p>Most modern distributions use <strong>systemd</strong> to start and supervise services.</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code><span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> status nginx\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> start nginx\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> stop nginx\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> restart nginx       <span class=\"c\"># stop then start</span>\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> reload nginx        <span class=\"c\"># re-read config without dropping connections</span>\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> enable nginx        <span class=\"c\"># start at boot</span>\n<span class=\"k\">sudo</span> <span class=\"k\">systemctl</span> enable --now nginx  <span class=\"c\"># enable and start in one go</span>\n<span class=\"k\">systemctl</span> list-units --type=service --state=failed</code></pre></figure>\n",
+    "<p>A <strong>unit file</strong> describes a service. Here is one for your own app, saved as <code>/etc/systemd/system/myapp.service</code>:</p>\n",
+    "<figure class=\"code\"><figcaption><span>INI</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>[Unit]\nDescription=My application\nAfter=network.target\n\n[Service]\nUser=appsvc\nWorkingDirectory=/opt/myapp\nExecStart=/opt/myapp/bin/server --port <span class=\"n\">8080</span>\nRestart=on-failure\nRestartSec=<span class=\"n\">5</span>\nEnvironment=APP_ENV=production\n\n[Install]\nWantedBy=multi-user.target</code></pre></figure>\n",
+    "<p>After creating or editing it run <code>sudo systemctl daemon-reload</code>, then <code>sudo systemctl enable --now myapp</code>.</p>\n",
+    "<h3>Package management</h3>\n",
+    "<div class=\"tw\"><table><thead><tr><th>Family</th><th>Update index</th><th>Install</th><th>Remove</th></tr></thead><tbody><tr><td>Debian, Ubuntu</td><td><code>apt update</code></td><td><code>apt install nginx</code></td><td><code>apt remove nginx</code></td></tr><tr><td>RHEL, Rocky, Fedora</td><td><code>dnf check-update</code></td><td><code>dnf install nginx</code></td><td><code>dnf remove nginx</code></td></tr><tr><td>Alpine</td><td><code>apk update</code></td><td><code>apk add nginx</code></td><td><code>apk del nginx</code></td></tr></tbody></table></div>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code><span class=\"k\">sudo</span> <span class=\"k\">apt</span> update &amp;&amp; <span class=\"k\">sudo</span> <span class=\"k\">apt</span> upgrade -y\n<span class=\"k\">apt</span> search htop; <span class=\"k\">apt</span> show nginx\ndpkg -l | <span class=\"k\">grep</span> nginx         <span class=\"c\"># installed packages (Debian family)</span></code></pre></figure>\n",
+    "<h3>Disks and filesystems</h3>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>lsblk                         <span class=\"c\"># block devices and mount points</span>\ndf -h                         <span class=\"c\"># space per filesystem</span>\ndf -i                         <span class=\"c\"># inode usage (a full inode table also stops writes)</span>\ndu -sh /var/*                 <span class=\"c\"># directory sizes</span>\n<span class=\"k\">sudo</span> mount /dev/sdb1 /data    <span class=\"c\"># mount</span>\n<span class=\"k\">cat</span> /etc/fstab                <span class=\"c\"># what mounts at boot</span>\nfree -h                       <span class=\"c\"># memory and swap</span></code></pre></figure>\n",
+    "<p>Typical new-disk workflow: partition (<code>fdisk</code>), make a filesystem (<code>mkfs.ext4 /dev/sdb1</code>), mount it, add a line to <code>/etc/fstab</code>. <strong>LVM</strong> adds flexibility to resize volumes later.</p>\n",
+    "<h3>Logs</h3>\n",
+    "<ul><li>Classic text logs live in <code>/var/log</code> (<code>syslog</code> or <code>messages</code>, <code>auth.log</code>, application folders).</li><li>systemd keeps a binary journal queried with <code>journalctl</code>.</li></ul>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>journalctl -u myapp -f                 <span class=\"c\"># follow one service</span>\njournalctl -u myapp --since <span class=\"s\">\"1 hour ago\"</span>\njournalctl -p err -b                   <span class=\"c\"># errors since boot</span></code></pre></figure>\n",
+    "<p><code>logrotate</code> (config in <code>/etc/logrotate.d/</code>) compresses and prunes old logs so they do not fill the disk.</p>\n",
+    "<h3>Scheduling with cron</h3>\n",
+    "<p>A crontab line has five time fields then a command: minute, hour, day of month, month, day of week.</p>\n",
+    "<figure class=\"code\"><figcaption><span>Shell</span><button type=\"button\" class=\"copy\" data-click=\"copy\" aria-label=\"Copy code\">Copy</button></figcaption><pre><code>crontab -e\n<span class=\"c\"># m  h  dom mon dow  command</span>\n<span class=\"n\">30</span> <span class=\"n\">2</span>  *   *   *    /opt/scripts/backup.sh &gt;&gt; /var/log/backup.log <span class=\"n\">2</span>&gt;&amp;<span class=\"n\">1</span>\n*/<span class=\"n\">5</span> * *   *   *    /opt/scripts/healthcheck.sh\n<span class=\"n\">0</span>  <span class=\"n\">9</span>  *   *   <span class=\"n\">1</span>-<span class=\"n\">5</span>  /opt/scripts/report.sh</code></pre></figure>\n",
+    "<p><code>30 2 * * *</code> means 02:30 every day. Cron runs with a minimal environment, so use full paths and redirect output. systemd timers are the modern alternative.</p>\n",
+    "<h3>Worked example: a service keeps dying</h3>\n",
+    "<ol><li><code>systemctl status myapp</code> shows <code>Active: failed</code> and exit code 1.</li><li><code>journalctl -u myapp -n 50</code> shows \"address already in use\".</li><li><code>sudo ss -ltnp | grep 8080</code> shows another process holds the port.</li><li>Stop that process or change the port, then <code>systemctl restart myapp</code>.</li></ol>\n",
+    "<p class=\"co co-watch\"><b>Watch out.</b> Editing a unit file without <code>daemon-reload</code> means systemd keeps using the old definition.</p>\n",
+    "<p class=\"co co-tip\"><b>Mainframe link.</b> <code>systemctl</code> is the Linux counterpart of operator START/STOP commands; <code>cron</code> is a tiny scheduler like CA-7 or Control-M; <code>journalctl</code> is like browsing SYSLOG.</p>\n",
+    "<p class=\"co co-interview\"><b>In interviews.</b> \"A server has free space but cannot create files. Why?\" Inodes are exhausted; check <code>df -i</code>.</p>\n",
+    "<p class=\"co co-practice\"><b>Try it.</b> Write a unit file for a simple Python HTTP server (<code>python3 -m http.server 8000</code>), enable it and kill the process to watch systemd restart it.</p>"
+  ].join(""),
+  "mins": 3
+};
+D.quiz.D06 = [
+  ["Which command reloads configuration without a restart?", "<code>systemctl reload service</code> (if the service supports it)."],
+  ["What does <code>*/5 * * * *</code> mean in cron?", "Run every 5 minutes."],
+  ["How do you view the last hour of a service's logs?", "<code>journalctl -u name --since \"1 hour ago\"</code>."]
+];
